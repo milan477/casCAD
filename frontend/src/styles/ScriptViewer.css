@@ -1,0 +1,164 @@
+/* Script Viewer Styles */
+.script-viewer {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.script-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.script-header h2 {
+  color: #333;
+  margin-bottom: 0.5rem;
+}
+
+.design-meta {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.script-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-icon {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #f0f0f0;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 0.9rem;
+}
+
+.btn-icon:hover {
+  background: #e0e0e0;
+  transform: translateY(-2px);
+}
+
+/* Parameters Grid */
+.script-parameters {
+  background: #f9f9f9;
+  padding: 1.5rem;
+  border-radius: 8px;
+}
+
+.script-parameters h3 {
+  color: #333;
+  margin-bottom: 1rem;
+}
+
+.parameters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+}
+
+.param {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.param strong {
+  color: #667eea;
+  font-size: 0.9rem;
+}
+
+.param span {
+  color: #333;
+  font-family: 'Courier New', monospace;
+}
+
+/* Script Code */
+.script-code {
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.script-code h3 {
+  color: #333;
+  padding: 1rem;
+  background: #f9f9f9;
+  border-bottom: 2px solid #e0e0e0;
+  margin: 0;
+}
+
+.script-code pre {
+  margin: 0;
+  padding: 1.5rem;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  overflow-x: auto;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.script-code code {
+  white-space: pre;
+}
+
+/* Instructions */
+.script-instructions {
+  background: #e0f2fe;
+  padding: 1.5rem;
+  border-left: 4px solid #0284c7;
+  border-radius: 8px;
+}
+
+.script-instructions h3 {
+  color: #0c4a6e;
+  margin-bottom: 1rem;
+}
+
+.script-instructions ol {
+  margin-left: 1.5rem;
+  color: #0c4a6e;
+}
+
+.script-instructions li {
+  margin-bottom: 0.5rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+  .script-header {
+    flex-direction: column;
+  }
+
+  .script-actions {
+    width: 100%;
+  }
+
+  .parameters-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .script-code pre {
+    font-size: 0.8rem;
+  }
+}
