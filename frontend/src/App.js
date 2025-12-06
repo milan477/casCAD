@@ -1,42 +1,34 @@
-import React, { useState, useEffect, useRef } from 'react';
-import './App.css';
+import React, { useState, useCallback } from 'react';
+import Sidebar from './components/Sidebar';
+import MainViewer from './components/MainViewer';
+import RightPanel from './components/RightPanel';
+import './styles/Global.css';
+import './styles/App.css';
 
 function App() {
   const [messages, setMessages] = useState([
     {
       id: 1,
       type: 'assistant',
-      text: "Hi! I'm ClAuDe, your CAD copilot. Tell me what you'd like to create in FreeCAD and I'll build it for you!",
-      timestamp: new Date()
-    }
+      text: "Hi! I'm ClAuDe, your AI-powered CAD Copilot. Describe what you'd like to create and I'll generate it in FreeCAD for you.",
+      timestamp: new Date(),
+    },
   ]);
-  const [inputValue, setInputValue] = useState('');
+
+  const [designs, setDesigns] = useState([]);
+  const [currentDesignId, setCurrentDesignId] = useState(null);
   const [loading, setLoading] = useState(false);
-  const messagesEndRef = useRef(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const handleSendMessage = async (e) => {
-    e.preventDefault();
-    
-    if (!inputValue.trim()) return;
-
+  const handleSendMessage = useCallback(async (messageText) => {
     // Add user message
     const userMessage = {
       id: messages.length + 1,
       type: 'user',
-      text: inputValue,
-      timestamp: new Date()
+      text: messageText,
+      timestamp: new Date(),
     };
-    
-    setMessages(prev => [...prev, userMessage]);
-    setInputValue('');
+
+    setMessages((prev) => [...prev, userMessage]);
     setLoading(true);
 
     try {
@@ -46,107 +38,89 @@ function App() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          message: inputValue
+          message: messageText,
         }),
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to send message');
-      }
-
       const data = await response.json();
-      
-      // Add AI response
+
+      // Add assistant message with response
       const assistantMessage = {
         id: messages.length + 2,
         type: 'assistant',
-        text: data.response,
+        text: data.response || 'Design created successfully',
+        timestamp: new Date(),
         python_code: data.python_code,
         execution_result: data.execution_result,
-        timestamp: new Date()
       };
-      
-      setMessages(prev => [...prev, assistantMessage]);
+
+      setMessages((prev) => [...prev, assistantMessage]);
+
+      // Add to designs history if successful
+      if (data.execution_result?.success) {
+        const newDesign = {
+          id: Date.now(),
+          name: messageText.substring(0, 50),
+          timestamp: new Date(),
+          code: data.python_code,
+          response: data.response,
+        };
+        setDesigns((prev) => [newDesign, ...prev]);
+        setCurrentDesignId(newDesign.id);
+      }
     } catch (error) {
-      console.error('Error:', error);
+      console.error('Error sending message:', error);
       const errorMessage = {
         id: messages.length + 2,
         type: 'assistant',
-        text: `Error: ${error.message}`,
-        timestamp: new Date()
+        text: `Sorry, there was an error: ${error.message}`,
+        timestamp: new Date(),
       };
-      setMessages(prev => [...prev, errorMessage]);
+      setMessages((prev) => [...prev, errorMessage]);
     } finally {
       setLoading(false);
     }
+  }, [messages.length]);
+
+  const handleNewDesign = () => {
+    setMessages([
+      {
+        id: 1,
+        type: 'assistant',
+        text: "Hi! I'm ClAuDe, your AI-powered CAD Copilot. Describe what you'd like to create and I'll generate it in FreeCAD for you.",
+        timestamp: new Date(),
+      },
+    ]);
+    setCurrentDesignId(null);
+  };
+
+  const handleSelectDesign = (design) => {
+    setCurrentDesignId(design.id);
+    setMessages([
+      {
+        id: 1,
+        type: 'assistant',
+        text: design.response,
+        timestamp: design.timestamp,
+        python_code: design.code,
+      },
+    ]);
   };
 
   return (
     <div className="app">
-      <header className="app-header">
-        <h1>🚀 ClAuDe - CAD Copilot</h1>
-        <p>Chat with AI to create FreeCAD designs</p>
-      </header>
-
-      <main className="chat-container">
-        <div className="messages">
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={`message message-${message.type}`}
-            >
-              <div className="message-content">
-                <p className="message-text">{message.text}</p>
-                
-                {message.execution_result && (
-                  <div className={`execution-result ${message.execution_result.success ? 'success' : 'error'}`}>
-                    <strong>Execution:</strong> {message.execution_result.message}
-                    {message.execution_result.success && (
-                      <span className="badge">✓ Design Created</span>
-                    )}
-                  </div>
-                )}
-
-                {message.python_code && (
-                  <details className="code-block">
-                    <summary>📝 View Generated Code</summary>
-                    <pre><code>{message.python_code}</code></pre>
-                  </details>
-                )}
-              </div>
-              <span className="message-time">
-                {message.timestamp.toLocaleTimeString()}
-              </span>
-            </div>
-          ))}
-          {loading && (
-            <div className="message message-assistant loading">
-              <div className="message-content">
-                <p className="message-text">Thinking...</p>
-              </div>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
-
-        <form onSubmit={handleSendMessage} className="input-form">
-          <input
-            type="text"
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Describe what you want to create..."
-            disabled={loading}
-            className="input-field"
-          />
-          <button
-            type="submit"
-            disabled={loading || !inputValue.trim()}
-            className="send-button"
-          >
-            {loading ? '⏳' : '→'}
-          </button>
-        </form>
-      </main>
+      <Sidebar
+        designs={designs}
+        onNewDesign={handleNewDesign}
+        onSelectDesign={handleSelectDesign}
+        currentDesignId={currentDesignId}
+      />
+      <MainViewer isLoading={loading} />
+      <RightPanel
+        messages={messages}
+        loading={loading}
+        onSendMessage={handleSendMessage}
+      />
     </div>
   );
 }

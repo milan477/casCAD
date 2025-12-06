@@ -1,0 +1,210 @@
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-darker);
+  border-right: 1px solid var(--border-color);
+  padding: var(--spacing-md);
+  gap: var(--spacing-md);
+  overflow-y: auto;
+  height: 100vh;
+  min-width: 260px;
+}
+
+/* Logo */
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg) 0;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: var(--spacing-md);
+}
+
+.logo-emoji {
+  font-size: 1.5rem;
+}
+
+.logo-text {
+  font-size: 1.125rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.02em;
+}
+
+/* New Design Button */
+.new-design-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: white;
+  border-radius: var(--radius-lg);
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: all var(--transition-base);
+  box-shadow: 0 4px 12px rgba(88, 166, 255, 0.2);
+}
+
+.new-design-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(88, 166, 255, 0.3);
+}
+
+.new-design-btn:active {
+  transform: translateY(0);
+}
+
+/* Sidebar Sections */
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-sm) var(--spacing-md);
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-base);
+}
+
+.section-header:hover {
+  background-color: rgba(88, 166, 255, 0.08);
+  color: var(--primary);
+}
+
+/* Designs List */
+.designs-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.design-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  text-align: left;
+  transition: all var(--transition-base);
+  cursor: pointer;
+}
+
+.design-item:hover {
+  background-color: rgba(88, 166, 255, 0.08);
+  border-color: var(--primary);
+}
+
+.design-item.active {
+  background-color: rgba(88, 166, 255, 0.15);
+  border-color: var(--primary);
+}
+
+.design-name {
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.design-time {
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+
+.empty-state {
+  padding: var(--spacing-lg);
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+/* Settings */
+.settings-section {
+  margin-top: auto;
+  border-top: 1px solid var(--border-color);
+  padding-top: var(--spacing-md);
+}
+
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.status-badge.online {
+  color: var(--success);
+}
+
+.theme-toggle {
+  padding: var(--spacing-xs) var(--spacing-md);
+  background-color: rgba(88, 166, 255, 0.1);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  font-size: 0.7rem;
+  color: var(--primary);
+  transition: all var(--transition-base);
+}
+
+.theme-toggle:hover {
+  background-color: rgba(88, 166, 255, 0.15);
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .sidebar {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: row;
+    padding: var(--spacing-md);
+    gap: var(--spacing-md);
+    height: auto;
+    min-width: auto;
+  }
+
+  .sidebar-logo {
+    padding-bottom: 0;
+    border-bottom: none;
+    margin-bottom: 0;
+  }
+
+  .new-design-btn {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+}

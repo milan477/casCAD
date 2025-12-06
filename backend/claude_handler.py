@@ -117,40 +117,40 @@ Respond ONLY with valid JSON, no extra text."""
         """
         Have a conversation with Perplexity about CAD design.
         Returns both the response and extracted FreeCAD code if any.
+        Each design gets its own FreeCAD document.
         """
         
-        system_prompt = """You are ClAuDe, an expert CAD designer and AI copilot specialized in FreeCAD.
+        system_prompt = """You are ClAuDe, an expert CAD designer and FreeCAD specialist.
 
-When the user describes something to create, you MUST:
-1. Understand their request
-2. Generate VALID FreeCAD Python code that creates what they asked for
-3. Return the code in a ```python block
+WHEN CREATING DESIGNS:
+1. Understand the user's exact request
+2. Extract ALL dimensions mentioned (or infer reasonable ones)
+3. Generate PRECISE FreeCAD Python code
+4. Keep response VERY BRIEF (1-2 sentences)
+5. Include code in code block
 
-Your response format should be:
-- First: A brief explanation of what you're creating
-- Then: The FreeCAD Python code in a ```python code block
+RESPONSE FORMAT:
+- Sentence 1-2: What you're creating with dimensions (e.g., "Creating a 100×200×50mm steel bracket")
+- Then: Working FreeCAD Python code
 
-IMPORTANT: The Python code must:
-- Import FreeCAD: import FreeCAD as App, import Part
-- DO NOT create a new document - the document 'doc' is already provided by the server
-- Use the existing doc variable: doc is already available and is the active FreeCAD document
-- Create the geometry using Part.makeBox, Part.makeCylinder, etc.
-- Add the object to the document: doc.addObject("Part::Feature", "Object")
-- Be complete and executable
-- Do NOT include: doc = App.newDocument(...) - this will break the connection
+CRITICAL CODE REQUIREMENTS:
+- import FreeCAD as App, import Part
+- Create new document: doc = App.newDocument('DesignName')
+- Use Part.make* functions: makeBox, makeCylinder, makeCone, makeSphere, etc.
+- Add geometry to document with doc.addObject("Part::Feature", "Name")
+- ALWAYS end with: doc.save()
 
-Example - CORRECT way (doc already exists):
-```python
-import FreeCAD as App
-import Part
+DIMENSIONS HANDLING:
+- Parse user input: "100mm cube" → use 100, 100, 100
+- Infer missing dimensions reasonably
+- Comment dimensions in code
 
-# doc is already provided - DO NOT create new document
-box = Part.makeBox(100, 100, 100)
-box_obj = doc.addObject("Part::Feature", "Box")
-box_obj.Shape = box
-```
+EXAMPLE - CORRECT FORMAT:
+User: "Create a cylinder 50mm diameter and 100mm tall"
+Response: "Creating a 50mm diameter × 100mm tall steel cylinder"
+Code block follows with valid Python.
 
-Always provide working code that can be directly executed on an existing document."""
+BE PRECISE with dimensions - user relies on them!"""
         
         try:
             headers = {
@@ -190,21 +190,313 @@ Always provide working code that can be directly executed on an existing documen
             code_match = re.search(r'```python\n(.*?)\n```', response_text, re.DOTALL)
             python_code = code_match.group(1) if code_match else None
             
+            # Extract clean response text (everything before the code block)
+            clean_response = response_text
+            if code_match:
+                clean_response = response_text[:code_match.start()].strip()
+            
+            # Remove markdown formatting if any
+            clean_response = clean_response.replace("**", "").replace("__", "").replace("`", "")
+            
             # Store in history
             self.conversation_history.append({"role": "user", "content": user_message})
             self.conversation_history.append({"role": "assistant", "content": response_text})
             
             return {
-                "response": response_text,
+                "response": clean_response,
                 "python_code": python_code,
                 "has_code": python_code is not None
             }
         
         except Exception as e:
             logger.error(f"Perplexity API error: {str(e)[:100]}")
+            # Fallback: Generate code from template
+            logger.info("Using fallback code generator (no API available)")
+            fallback_code = self._generate_code_fallback(user_message)
             return {
-                "response": f"Sorry, I encountered an error: {str(e)[:100]}",
-                "python_code": None,
-                "has_code": False,
-                "error": str(e)
+                "response": f"Generating design from description (offline mode)",
+                "python_code": fallback_code,
+                "has_code": fallback_code is not None,
+                "error": str(e)[:50],
+                "offline_mode": True
             }
+    
+    def decompose_assembly(self, user_message: str) -> Dict[str, Any]:
+        """
+        Analyze a request and suggest a decomposition into sub-parts.
+        Returns a list of parts with descriptions.
+        """
+        
+        system_prompt = """You are ClAuDe, an expert CAD designer specializing in assembly decomposition.
+
+YOUR PRIMARY JOB: Break down complex projects into the MAXIMUM number of precise, independent parts.
+
+MANDATORY PARTITIONING RULES:
+1. **SPLIT EVERYTHING** - decompose into smallest logical components, not large assemblies
+2. **EACH PART = ONE SOLID OBJECT** - no sub-assemblies, only individual pieces
+3. **LIST ALL FASTENERS** - include every screw, bolt, washer, nut separately
+4. **INCLUDE ALL CONNECTORS** - brackets, hinges, joints, spacers as separate parts
+5. **PRECISE DIMENSIONS** - Every part MUST have width × height × depth measurements
+6. **BE EXTREMELY SPECIFIC** - "M5 bolt 20mm length" not "bolt"; "10×10×2mm bracket" not "bracket"
+
+EXAMPLE: For a simple table:
+- Table top (800×600×25mm wooden board)
+- Table leg 1 (60×60×720mm wood post)
+- Table leg 2 (60×60×720mm wood post)
+- Table leg 3 (60×60×720mm wood post)
+- Table leg 4 (60×60×720mm wood post)
+- Bracket corner 1 (50×50×5mm aluminum)
+- Bracket corner 2 (50×50×5mm aluminum)
+- ... (8 total brackets)
+- Screw M4 20mm (×32 needed)
+
+RESPOND ONLY WITH VALID JSON:
+{
+    "project_name": "Exact project name",
+    "description": "Detailed description",
+    "total_parts": INTEGER,
+    "parts": [
+        {
+            "id": "part_1",
+            "name": "Descriptive name",
+            "description": "EXACT description with dimensions: L×W×H or D×H (e.g., '10×20×5mm steel bracket')",
+            "complexity": "simple|medium|complex",
+            "category": "structural|fastener|connector|decorative|electronic|mechanical",
+            "dimensions": "exact measurements (e.g., '100×50×25mm')",
+            "material": "inferred material type",
+            "quantity": NUMBER,
+            "notes": "Special notes if needed"
+        }
+    ]
+}
+
+QUALITY CHECKS BEFORE RESPONDING:
+✓ Minimum 5 parts for ANY project
+✓ ALL parts have explicit dimensions
+✓ NO parts grouped with "and" (list separately)
+✓ Every part independently modelable in FreeCAD
+✓ Fasteners explicitly listed with sizes"""
+
+        try:
+            headers = {
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json"
+            }
+            
+            payload = {
+                "model": self.model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": f"Decompose this project into parts: {user_message}"}
+                ],
+                "max_tokens": 2048
+            }
+            
+            response = requests.post(self.api_url, json=payload, headers=headers, timeout=30)
+            
+            if response.status_code != 200:
+                error_data = response.json() if response.text else {}
+                raise Exception(f"API Error {response.status_code}: {error_data}")
+            
+            data = response.json()
+            response_text = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+            
+            # Clean up response
+            response_text = response_text.strip()
+            if response_text.startswith("```"):
+                response_text = response_text.split("```")[1]
+                if response_text.startswith("json"):
+                    response_text = response_text[4:]
+            response_text = response_text.rstrip("`").strip()
+            
+            # Parse JSON response
+            decomposition = json.loads(response_text)
+            
+            return {
+                "success": True,
+                "decomposition": decomposition,
+                "original_message": user_message
+            }
+        
+        except Exception as e:
+            logger.error(f"Error decomposing assembly: {str(e)[:100]}")
+            return {
+                "success": False,
+                "error": str(e),
+                "original_message": user_message
+            }
+    
+    def generate_part_code(self, part_name: str, part_description: str) -> Dict[str, Any]:
+        """
+        Generate FreeCAD code for a specific part based on its description.
+        Each part gets its own document file.
+        """
+        
+        system_prompt = """You are ClAuDe, an expert CAD designer specialized in FreeCAD Python scripting.
+
+CREATE PRECISE FreeCAD GEOMETRY for the specified part description.
+
+YOUR TASK:
+1. Parse exact dimensions from the description (L×W×H, diameter, etc.)
+2. Generate ACCURATE FreeCAD Python code
+3. Create the part in its OWN DOCUMENT
+4. Match the description EXACTLY
+
+RESPONSE FORMAT:
+- First: 1 sentence confirming the part and its dimensions
+- Then: FreeCAD Python code in ```python block
+
+MANDATORY CODE STRUCTURE:
+```python
+import FreeCAD as App
+import Part
+
+# Create new document for this part - REQUIRED
+doc = App.newDocument('PartNameHere')
+
+# Extract dimensions from description and build geometry
+# Use Part.make* functions: makeBox, makeCylinder, makeCone, makeSphere, etc.
+
+# Example for a 10×20×5mm bracket:
+# bracket = Part.makeBox(10, 20, 5)
+# obj = doc.addObject("Part::Feature", "Bracket")
+# obj.Shape = bracket
+
+# Save document - REQUIRED
+doc.save()
+```
+
+CRITICAL RULES:
+✓ ALWAYS use Part.make* for geometry (Part.makeBox, Part.makeCylinder, etc.)
+✓ EXTRACT and USE exact measurements from description
+✓ Create doc = App.newDocument('PartName') at START
+✓ Add Shape objects to document with doc.addObject()
+✓ END with doc.save()
+✓ Keep it SIMPLE - avoid complex boolean operations if not needed
+✓ Comments should explain dimensions used
+
+GEOMETRY EXAMPLES:
+- Box: Part.makeBox(width, height, depth)
+- Cylinder: Part.makeCylinder(radius, height)
+- Cone: Part.makeCone(radius1, radius2, height)
+- Sphere: Part.makeSphere(radius)
+- Torus: Part.makeTorus(radius1, radius2)"""
+
+        try:
+            headers = {
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json"
+            }
+            
+            prompt = f"Create FreeCAD code for this part:\nName: {part_name}\nDescription: {part_description}"
+            
+            payload = {
+                "model": self.model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt}
+                ],
+                "max_tokens": 2048
+            }
+            
+            response = requests.post(self.api_url, json=payload, headers=headers, timeout=30)
+            
+            if response.status_code != 200:
+                error_data = response.json() if response.text else {}
+                raise Exception(f"API Error {response.status_code}: {error_data}")
+            
+            data = response.json()
+            response_text = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+            
+            # Extract Python code
+            code_match = re.search(r'```python\n(.*?)\n```', response_text, re.DOTALL)
+            python_code = code_match.group(1) if code_match else None
+            
+            # Extract clean response
+            clean_response = response_text
+            if code_match:
+                clean_response = response_text[:code_match.start()].strip()
+            clean_response = clean_response.replace("**", "").replace("__", "").replace("`", "")
+            
+            return {
+                "success": True,
+                "response": clean_response,
+                "python_code": python_code,
+                "part_name": part_name
+            }
+        
+        except Exception as e:
+            logger.error(f"Error generating part code: {str(e)[:100]}")
+            return {
+                "success": False,
+                "error": str(e),
+                "part_name": part_name
+            }
+    
+    def _generate_code_fallback(self, description: str) -> str:
+        """Generate FreeCAD code without API - template based"""
+        import re
+        desc_lower = description.lower()
+        
+        # Detect shape
+        if 'cube' in desc_lower or 'box' in desc_lower:
+            shape = 'cube'
+        elif 'cylinder' in desc_lower:
+            shape = 'cylinder'
+        elif 'sphere' in desc_lower:
+            shape = 'sphere'
+        elif 'rocket' in desc_lower or 'fusée' in desc_lower or 'fusee' in desc_lower:
+            shape = 'rocket'
+        else:
+            shape = 'cube'
+        
+        # Extract dimensions
+        dim_match = re.search(r'(\d+)\s*(?:x|×)\s*(\d+)\s*(?:x|×)\s*(\d+)', desc_lower)
+        if dim_match:
+            w, h, d = int(dim_match.group(1)), int(dim_match.group(2)), int(dim_match.group(3))
+        else:
+            w, h, d = 100, 100, 100
+        
+        # Generate code by shape
+        if shape == 'cube':
+            return f"""import FreeCAD as App
+import Part
+
+doc = App.newDocument('Cube')
+box = Part.makeBox({w}, {h}, {d})
+obj = doc.addObject("Part::Feature", "Cube")
+obj.Shape = box
+doc.save()
+"""
+        elif shape == 'cylinder':
+            r = max(w, h) // 2
+            return f"""import FreeCAD as App
+import Part
+
+doc = App.newDocument('Cylinder')
+cyl = Part.makeCylinder({r}, {d})
+obj = doc.addObject("Part::Feature", "Cylinder")
+obj.Shape = cyl
+doc.save()
+"""
+        elif shape == 'sphere':
+            r = w // 2
+            return f"""import FreeCAD as App
+import Part
+
+doc = App.newDocument('Sphere')
+sphere = Part.makeSphere({r})
+obj = doc.addObject("Part::Feature", "Sphere")
+obj.Shape = sphere
+doc.save()
+"""
+        else:
+            return f"""import FreeCAD as App
+import Part
+
+doc = App.newDocument('Design')
+box = Part.makeBox({w}, {h}, {d})
+obj = doc.addObject("Part::Feature", "Design")
+obj.Shape = box
+doc.save()
+"""
