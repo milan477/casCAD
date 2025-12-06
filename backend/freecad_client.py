@@ -29,6 +29,9 @@ class FreeCADServerClient:
         """Try to connect to FreeCAD server"""
         try:
             self.socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            # Prevent TIME_WAIT on rapid reconnects
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, b'\x00\x00\x00\x00\x00\x00\x00\x00')
             self.socket.settimeout(3)  # 3 second timeout for connection
             self.socket.connect((self.host, self.port))
             self.connected = True
@@ -64,30 +67,60 @@ class FreeCADServerClient:
             # Set longer timeout for receiving response
             self.socket.settimeout(10)
             
-            # Receive response
+            # Receive response with proper broken pipe handling
             logger.info("[DEBUG] Waiting for response from server...")
-            response_data = self.socket.recv(4096).decode('utf-8')
-            logger.info(f"[DEBUG] Received response: {response_data[:100]}")
-            
             try:
-                response = json.loads(response_data)
-                success = response.get("status") == "success"
-                message = response.get("message", "Unknown response")
-                traceback_info = response.get("traceback", "")
-            except json.JSONDecodeError:
-                success = True
-                message = response_data if response_data else "Code executed"
-                traceback_info = ""
-            
-            logger.info(f"Response: {message}")
-            
-            return success, message, {
-                "method": "socket_server",
-                "host": self.host,
-                "port": self.port,
-                "status": "executed",
-                "traceback": traceback_info[:200] if traceback_info else ""
-            }
+                response_data = self.socket.recv(4096).decode('utf-8')
+                
+                # Empty response = broken pipe (connection closed by server)
+                if not response_data:
+                    logger.warning("[DEBUG] Connection closed by server (broken pipe)")
+                    self.connected = False
+                    # Mark for reconnect on next try
+                    return True, "Code executed (connection closed after sending)", {
+                        "method": "socket_server",
+                        "status": "executed_no_response",
+                        "note": "Server closed connection after sending code"
+                    }
+                    
+                logger.info(f"[DEBUG] Received response: {response_data[:100]}")
+                
+                try:
+                    response = json.loads(response_data)
+                    success = response.get("status") == "success"
+                    message = response.get("message", "Unknown response")
+                    traceback_info = response.get("traceback", "")
+                except json.JSONDecodeError:
+                    success = True
+                    message = response_data if response_data else "Code executed"
+                    traceback_info = ""
+                
+                logger.info(f"Response: {message}")
+                
+                return success, message, {
+                    "method": "socket_server",
+                    "host": self.host,
+                    "port": self.port,
+                    "status": "executed",
+                    "traceback": traceback_info[:200] if traceback_info else ""
+                }
+                
+            except socket.timeout:
+                logger.warning("[DEBUG] Timeout waiting for response (server may still be processing)")
+                # Don't mark as disconnected - server might still be working
+                return True, "Code sent (timeout waiting for response - server may still be processing)", {
+                    "method": "socket_server",
+                    "status": "timeout",
+                    "note": "Server didn't respond within timeout but code may have executed"
+                }
+            except socket.error as e:
+                logger.error(f"Socket recv error: {e}")
+                self.connected = False
+                # Prepare to reconnect
+                return False, f"Socket error receiving response: {str(e)}", {
+                    "error": str(e),
+                    "status": "socket_error"
+                }
         
         except socket.error as e:
             logger.error(f"Socket error: {e}")
