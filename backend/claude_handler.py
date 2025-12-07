@@ -198,6 +198,10 @@ BE PRECISE with dimensions - user relies on them!"""
             # Remove markdown formatting if any
             clean_response = clean_response.replace("**", "").replace("__", "").replace("`", "")
             
+            # Fix the code to use saveAs() with home directory
+            if python_code:
+                python_code = self._fix_save_calls(python_code)
+            
             # Store in history
             self.conversation_history.append({"role": "user", "content": user_message})
             self.conversation_history.append({"role": "assistant", "content": response_text})
@@ -418,6 +422,10 @@ GEOMETRY EXAMPLES:
                 clean_response = response_text[:code_match.start()].strip()
             clean_response = clean_response.replace("**", "").replace("__", "").replace("`", "")
             
+            # Fix the code to use saveAs() with home directory
+            if python_code:
+                python_code = self._fix_save_calls(python_code)
+            
             return {
                 "success": True,
                 "response": clean_response,
@@ -436,6 +444,59 @@ GEOMETRY EXAMPLES:
                 "part_name": part_name,
                 "offline_mode": True
             }
+    
+    def _fix_save_calls(self, code: str) -> str:
+        """Convert doc.save() calls to doc.saveAs() with home directory"""
+        import re
+        import os
+        
+        # Check if code imports os
+        if "import os" not in code:
+            # Add os import at the top after FreeCAD imports
+            lines = code.split("\n")
+            insert_idx = 0
+            for i, line in enumerate(lines):
+                if line.startswith("import") or line.startswith("from"):
+                    insert_idx = i + 1
+            lines.insert(insert_idx, "import os")
+            code = "\n".join(lines)
+        
+        # Check if code expands home directory
+        if "os.path.expanduser" not in code and "os.path.join" not in code:
+            # Add home directory expansion before any save call
+            home_setup = "\nhome = os.path.expanduser(\"~\")\n"
+            
+            # Find where to insert (after imports, before first doc creation)
+            lines = code.split("\n")
+            insert_idx = 0
+            for i, line in enumerate(lines):
+                if "doc = App.newDocument" in line:
+                    insert_idx = i
+                    break
+            
+            if insert_idx > 0:
+                lines.insert(insert_idx, home_setup)
+                code = "\n".join(lines)
+        
+        # Replace doc.save() with doc.saveAs() - handle various patterns
+        # Pattern 1: doc.save()
+        code = re.sub(
+            r'doc\.save\(\)',
+            'doc.saveAs(os.path.join(home, "design.FCStd"))',
+            code
+        )
+        
+        # Pattern 2: Extract document name and use it
+        doc_name_match = re.search(r"App\.newDocument\(['\"]([^'\"]+)['\"]\)", code)
+        if doc_name_match:
+            doc_name = doc_name_match.group(1)
+            code = re.sub(
+                r'doc\.saveAs\(os\.path\.join\(home, "[^"]+"\)\)',
+                f'doc.saveAs(os.path.join(home, "{doc_name}.FCStd"))',
+                code
+            )
+        
+        return code
     
     def _generate_code_fallback(self, description: str) -> str:
         """Generate FreeCAD code without API - template based"""
