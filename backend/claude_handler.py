@@ -427,10 +427,14 @@ GEOMETRY EXAMPLES:
         
         except Exception as e:
             logger.error(f"Error generating part code: {str(e)[:100]}")
+            logger.info("Using fallback generator for part")
+            fallback_code = self._generate_part_code_fallback(part_name, part_description)
             return {
-                "success": False,
-                "error": str(e),
-                "part_name": part_name
+                "success": True,
+                "response": f"Generated {part_name} (offline mode)",
+                "python_code": fallback_code,
+                "part_name": part_name,
+                "offline_mode": True
             }
     
     def _generate_code_fallback(self, description: str) -> str:
@@ -461,34 +465,46 @@ GEOMETRY EXAMPLES:
         if shape == 'cube':
             return f"""import FreeCAD as App
 import Part
+import os
 
 doc = App.newDocument('Cube')
 box = Part.makeBox({w}, {h}, {d})
 obj = doc.addObject("Part::Feature", "Cube")
 obj.Shape = box
-doc.save()
+
+# Save to home directory
+home = os.path.expanduser("~")
+doc.saveAs(os.path.join(home, "Cube.FCStd"))
 """
         elif shape == 'cylinder':
             r = max(w, h) // 2
             return f"""import FreeCAD as App
 import Part
+import os
 
 doc = App.newDocument('Cylinder')
 cyl = Part.makeCylinder({r}, {d})
 obj = doc.addObject("Part::Feature", "Cylinder")
 obj.Shape = cyl
-doc.save()
+
+# Save to home directory
+home = os.path.expanduser("~")
+doc.saveAs(os.path.join(home, "Cylinder.FCStd"))
 """
         elif shape == 'sphere':
             r = w // 2
             return f"""import FreeCAD as App
 import Part
+import os
 
 doc = App.newDocument('Sphere')
 sphere = Part.makeSphere({r})
 obj = doc.addObject("Part::Feature", "Sphere")
 obj.Shape = sphere
-doc.save()
+
+# Save to home directory
+home = os.path.expanduser("~")
+doc.saveAs(os.path.join(home, "Sphere.FCStd"))
 """
         else:
             return f"""import FreeCAD as App
@@ -498,5 +514,49 @@ doc = App.newDocument('Design')
 box = Part.makeBox({w}, {h}, {d})
 obj = doc.addObject("Part::Feature", "Design")
 obj.Shape = box
-doc.save()
+
+# Save to temp directory
+home = os.path.expanduser("~")
+doc.saveAs(os.path.join(home, "Design.FCStd"))
+"""
+    
+    def _generate_part_code_fallback(self, part_name: str, part_description: str) -> str:
+        """Generate simple FreeCAD code for a part based on its description"""
+        import re
+        
+        desc_lower = part_description.lower()
+        
+        # Extract dimensions if present
+        dim_match = re.search(r'(\d+)\s*(?:x|×)\s*(\d+)\s*(?:x|×)\s*(\d+)', desc_lower)
+        if dim_match:
+            w, h, d = int(dim_match.group(1)), int(dim_match.group(2)), int(dim_match.group(3))
+        else:
+            # Default: infer from description
+            if 'leg' in desc_lower or 'post' in desc_lower:
+                w, h, d = 40, 40, 800  # Typical leg dimensions
+            elif 'bracket' in desc_lower or 'connector' in desc_lower:
+                w, h, d = 50, 50, 10
+            elif 'plate' in desc_lower or 'top' in desc_lower:
+                w, h, d = 800, 600, 25
+            else:
+                w, h, d = 100, 100, 100
+        
+        # Clean part name for filename
+        safe_name = "".join(c for c in part_name if c.isalnum() or c in (' ', '_')).rstrip()
+        
+        return f"""import FreeCAD as App
+import Part
+import os
+
+doc = App.newDocument('{safe_name}')
+
+# Create part: {part_description}
+# Dimensions: {w}×{h}×{d}mm
+box = Part.makeBox({w}, {h}, {d})
+obj = doc.addObject("Part::Feature", "{safe_name}")
+obj.Shape = box
+
+# Save to home directory
+home = os.path.expanduser("~")
+doc.saveAs(os.path.join(home, "{safe_name}.FCStd"))
 """
