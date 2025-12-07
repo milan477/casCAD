@@ -27,6 +27,14 @@ class FreeCADServerClient:
     
     def _try_connect(self) -> bool:
         """Try to connect to FreeCAD server"""
+        # Close existing socket if any
+        if self.socket:
+            try:
+                self.socket.close()
+            except:
+                pass
+            self.socket = None
+        
         try:
             self.socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -50,13 +58,12 @@ class FreeCADServerClient:
             (success, message, metadata)
         """
         
-        # Try to reconnect if not connected
-        if not self.connected:
-            if not self._try_connect():
-                return False, "FreeCAD server not running. Please start it first.", {
-                    "status": "not_connected",
-                    "instructions": "1. Open FreeCAD\n2. Go to Macro > Execute macro\n3. Select ClAuDe_Server.py from Macros folder\n4. The server will start listening on port 5555"
-                }
+        # Always try to reconnect for each request (broken pipe fix)
+        if not self._try_connect():
+            return False, "FreeCAD server not running. Please start it first.", {
+                "status": "not_connected",
+                "instructions": "1. Open FreeCAD\n2. Go to Macro > Execute macro\n3. Select ClAuDe_Server.py from Macros folder\n4. The server will start listening on port 5555"
+            }
         
         try:
             # Send code to server
@@ -107,7 +114,7 @@ class FreeCADServerClient:
                 
             except socket.timeout:
                 logger.warning("[DEBUG] Timeout waiting for response (server may still be processing)")
-                # Don't mark as disconnected - server might still be working
+                self._close_socket()  # Clean up socket
                 return True, "Code sent (timeout waiting for response - server may still be processing)", {
                     "method": "socket_server",
                     "status": "timeout",
@@ -115,29 +122,38 @@ class FreeCADServerClient:
                 }
             except socket.error as e:
                 logger.error(f"Socket recv error: {e}")
-                self.connected = False
-                # Prepare to reconnect
+                self._close_socket()  # Clean up socket
                 return False, f"Socket error receiving response: {str(e)}", {
                     "error": str(e),
                     "status": "socket_error"
                 }
         
+        except BrokenPipeError as e:
+            logger.error(f"Broken pipe error: {e}")
+            self._close_socket()
+            return False, "Connection broken. FreeCAD server may have restarted.", {"error": str(e), "status": "broken_pipe"}
         except socket.error as e:
             logger.error(f"Socket error: {e}")
-            self.connected = False
+            self._close_socket()
             return False, f"Connection error: {str(e)}", {"error": str(e), "status": "connection_error"}
         except Exception as e:
             logger.error(f"Error: {e}")
+            self._close_socket()
             return False, f"Error: {str(e)}", {"error": str(e)}
     
-    def close(self):
-        """Close connection"""
+    def _close_socket(self):
+        """Properly close socket"""
+        self.connected = False
         if self.socket:
             try:
                 self.socket.close()
             except:
                 pass
-            self.connected = False
+            self.socket = None
+    
+    def close(self):
+        """Close connection"""
+        self._close_socket()
 
 
 # Global client instance
