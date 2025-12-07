@@ -348,6 +348,8 @@ def create_assembly():
     except Exception as e:
         logger.error(f"Error creating assembly: {str(e)}")
         return jsonify({"error": str(e)}), 400
+
+@app.route('/api/export-stl', methods=['POST'])
 def export_stl():
     """
     Export the current FreeCAD design to STL format.
@@ -440,6 +442,8 @@ except Exception as e:
     except Exception as e:
         logger.error(f"Error exporting STL: {str(e)}")
         return jsonify({"error": str(e)}), 400
+
+@app.route('/')
 def index():
     """Welcome endpoint"""
     return jsonify({
