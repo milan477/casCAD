@@ -2,22 +2,72 @@
   position: relative;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, var(--bg-dark) 0%, rgba(13, 17, 23, 0.5) 100%);
+  background: linear-gradient(135deg, #f6f8fa 0%, #eaeef2 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
 }
 
 .viewer-container {
   width: 100%;
   height: 100%;
+  position: relative;
 }
 
 .viewer-container canvas {
   display: block;
   width: 100% !important;
   height: 100% !important;
+}
+
+/* Grid Background */
+.grid-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: 
+    linear-gradient(0deg, transparent 24%, rgba(255, 255, 255, 0.1) 25%, rgba(255, 255, 255, 0.1) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, 0.1) 75%, rgba(255, 255, 255, 0.1) 76%, transparent 77%, transparent),
+    linear-gradient(90deg, transparent 24%, rgba(255, 255, 255, 0.1) 25%, rgba(255, 255, 255, 0.1) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, 0.1) 75%, rgba(255, 255, 255, 0.1) 76%, transparent 77%, transparent);
+  background-size: 50px 50px;
+  pointer-events: none;
+}
+
+/* Empty State */
+.empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: #57606a;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.empty-state-icon {
+  font-size: 48px;
+  opacity: 0.5;
+}
+
+.empty-state h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #0d1117;
+  margin: 0;
+}
+
+.empty-state p {
+  font-size: 13px;
+  color: #57606a;
+  margin: 0;
+  max-width: 200px;
 }
 
 /* Loading Overlay */
@@ -27,69 +77,176 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(13, 17, 23, 0.85);
+  background-color: rgba(255, 255, 255, 0.95);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-lg);
-  z-index: 10;
-  backdrop-filter: blur(6px);
+  gap: 16px;
+  z-index: 20;
+  backdrop-filter: blur(4px);
 }
 
 .spinner {
-  width: 36px;
-  height: 36px;
-  border: 2px solid rgba(88, 166, 255, 0.15);
-  border-top-color: var(--primary);
+  width: 32px;
+  height: 32px;
+  border: 2px solid #e5e7eb;
+  border-top-color: #0d1117;
   border-radius: 50%;
-  animation: spin 1s linear infinite;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .loading-overlay p {
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
+  color: #57606a;
+  font-size: 13px;
   font-weight: 500;
+  margin: 0;
 }
 
-/* Reset Button */
+/* Control Buttons */
+.viewer-controls {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+}
+
+.control-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  color: #0d1117;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 16px;
+}
+
+.control-btn:hover {
+  background: #f6f8fa;
+  border-color: #b1bac4;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.control-btn:active {
+  transform: scale(0.95);
+}
+
+.control-btn.reset {
+  width: 40px;
+  height: 40px;
+}
+
+/* Reset Button (legacy class) */
 .reset-btn {
   position: absolute;
-  top: var(--spacing-lg);
-  right: var(--spacing-lg);
+  top: 16px;
+  right: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 40px;
   height: 40px;
-  background-color: rgba(88, 166, 255, 0.1);
-  border: 1px solid var(--primary);
-  border-radius: var(--radius-lg);
-  color: var(--primary);
-  transition: all var(--transition-base);
+  background-color: white;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  color: #0d1117;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 18px;
   z-index: 5;
 }
 
 .reset-btn:hover {
-  background-color: rgba(88, 166, 255, 0.15);
+  background-color: #f6f8fa;
+  border-color: #b1bac4;
   transform: rotate(180deg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .reset-btn:active {
   transform: rotate(180deg) scale(0.95);
 }
 
+/* Tooltip */
+.tooltip {
+  position: absolute;
+  background: #0d1117;
+  color: white;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.control-btn:hover .tooltip {
+  opacity: 1;
+}
+
+/* Model Info */
+.model-info {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 12px;
+  color: #57606a;
+  z-index: 5;
+  max-width: 200px;
+}
+
+.model-info strong {
+  color: #0d1117;
+  display: block;
+  margin-bottom: 4px;
+}
+
 /* Mobile */
+@media (max-width: 1024px) {
+  .grid-background {
+    background-size: 40px 40px;
+  }
+}
+
 @media (max-width: 768px) {
   .main-viewer {
     grid-column: 1;
     grid-row: 2;
   }
 
-  .reset-btn {
+  .reset-btn,
+  .control-btn {
     width: 36px;
     height: 36px;
-    top: var(--spacing-md);
-    right: var(--spacing-md);
+  }
+
+  .viewer-controls {
+    bottom: 12px;
+    right: 12px;
+    gap: 6px;
+  }
+
+  .model-info {
+    bottom: 12px;
+    left: 12px;
+    max-width: 160px;
+    font-size: 11px;
   }
 }

@@ -1,210 +1,151 @@
+/* Sidebar Navigation - Mini Style */
+
 .sidebar {
+  display: none;
+}
+
+/* Mini Sidebar (handled in App.css) */
+.app-mini-sidebar {
+  background: #ffffff;
+  border-right: 1px solid #d0d7de;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-darker);
-  border-right: 1px solid var(--border-color);
-  padding: var(--spacing-md);
-  gap: var(--spacing-md);
+  align-items: center;
+  padding: 12px 0;
+  gap: 8px;
   overflow-y: auto;
   height: 100vh;
-  min-width: 260px;
+  width: 60px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
 }
 
-/* Logo */
-.sidebar-logo {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-lg) 0;
-  border-bottom: 1px solid var(--border-color);
-  margin-bottom: var(--spacing-md);
-}
-
-.logo-emoji {
-  font-size: 1.5rem;
-}
-
-.logo-text {
-  font-size: 1.125rem;
-  font-weight: 700;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  letter-spacing: -0.02em;
-}
-
-/* New Design Button */
-.new-design-btn {
+/* Sidebar Button */
+.sidebar-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #f6f8fa;
+  border: 1px solid #d0d7de;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-md) var(--spacing-lg);
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  font-size: 18px;
+  transition: all 0.2s;
+  color: #0d1117;
+  flex-shrink: 0;
+}
+
+.sidebar-button:hover {
+  background: #eaeef2;
+  border-color: #b1bac4;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.sidebar-button.active {
+  background: #0d1117;
+  color: #ffffff;
+  border-color: #0d1117;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.sidebar-button:active {
+  transform: scale(0.95);
+}
+
+/* Tooltip for buttons */
+.sidebar-button[title]:hover::after {
+  content: attr(title);
+  position: absolute;
+  left: 60px;
+  background: #0d1117;
   color: white;
-  border-radius: var(--radius-lg);
-  font-weight: 600;
-  font-size: 0.875rem;
-  transition: all var(--transition-base);
-  box-shadow: 0 4px 12px rgba(88, 166, 255, 0.2);
-}
-
-.new-design-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(88, 166, 255, 0.3);
-}
-
-.new-design-btn:active {
-  transform: translateY(0);
-}
-
-/* Sidebar Sections */
-.sidebar-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-}
-
-.section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--spacing-sm) var(--spacing-md);
-  color: var(--text-secondary);
-  font-weight: 600;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  border-radius: var(--radius-md);
-  transition: all var(--transition-base);
-}
-
-.section-header:hover {
-  background-color: rgba(88, 166, 255, 0.08);
-  color: var(--primary);
-}
-
-/* Designs List */
-.designs-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-xs);
-}
-
-.design-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-sm) var(--spacing-md);
-  background-color: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  text-align: left;
-  transition: all var(--transition-base);
-  cursor: pointer;
-}
-
-.design-item:hover {
-  background-color: rgba(88, 166, 255, 0.08);
-  border-color: var(--primary);
-}
-
-.design-item.active {
-  background-color: rgba(88, 166, 255, 0.15);
-  border-color: var(--primary);
-}
-
-.design-name {
-  color: var(--text-primary);
-  font-size: 0.8125rem;
-  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 12px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  z-index: 1000;
+  margin-left: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.design-time {
-  color: var(--text-secondary);
-  font-size: 0.7rem;
+/* Logo Button */
+.sidebar-button.logo {
+  font-weight: 700;
+  font-size: 20px;
+  margin-bottom: 8px;
+  background: linear-gradient(135deg, #0d1117 0%, #57606a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  border-color: transparent;
 }
 
-.empty-state {
-  padding: var(--spacing-lg);
-  text-align: center;
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
+.sidebar-button.logo:hover {
+  background: linear-gradient(135deg, #0d1117 0%, #57606a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  border-color: #d0d7de;
 }
 
-/* Settings */
-.settings-section {
+/* Separator */
+.sidebar-separator {
+  width: 24px;
+  height: 1px;
+  background: #d0d7de;
+  margin: 8px 0;
+}
+
+/* Settings/Help section */
+.sidebar-bottom {
   margin-top: auto;
-  border-top: 1px solid var(--border-color);
-  padding-top: var(--spacing-md);
-}
-
-.settings-content {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
+  gap: 8px;
+  border-top: 1px solid #d0d7de;
+  padding-top: 8px;
 }
 
-.setting-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--spacing-sm) var(--spacing-md);
-  border-radius: var(--radius-md);
-  font-size: 0.8125rem;
+/* Scrollbar */
+.app-mini-sidebar::-webkit-scrollbar {
+  width: 4px;
 }
 
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  border-radius: var(--radius-sm);
-  font-size: 0.7rem;
-  font-weight: 600;
+.app-mini-sidebar::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.status-badge.online {
-  color: var(--success);
+.app-mini-sidebar::-webkit-scrollbar-thumb {
+  background: #d0d7de;
+  border-radius: 2px;
 }
 
-.theme-toggle {
-  padding: var(--spacing-xs) var(--spacing-md);
-  background-color: rgba(88, 166, 255, 0.1);
-  border: 1px solid var(--primary);
-  border-radius: var(--radius-sm);
-  font-size: 0.7rem;
-  color: var(--primary);
-  transition: all var(--transition-base);
+.app-mini-sidebar::-webkit-scrollbar-thumb:hover {
+  background: #b1bac4;
 }
 
-.theme-toggle:hover {
-  background-color: rgba(88, 166, 255, 0.15);
+/* ============================================
+   RESPONSIVE DESIGN
+   ============================================ */
+@media (max-width: 1024px) {
+  .app-mini-sidebar {
+    width: 60px;
+  }
+
+  .sidebar-button {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
 }
 
-/* Mobile */
 @media (max-width: 768px) {
+  .app-mini-sidebar {
+    display: none;
+  }
+
   .sidebar {
-    grid-column: 1;
-    grid-row: 1;
-    flex-direction: row;
-    padding: var(--spacing-md);
-    gap: var(--spacing-md);
-    height: auto;
-    min-width: auto;
-  }
-
-  .sidebar-logo {
-    padding-bottom: 0;
-    border-bottom: none;
-    margin-bottom: 0;
-  }
-
-  .new-design-btn {
-    padding: var(--spacing-sm) var(--spacing-md);
+    display: none;
   }
 }
