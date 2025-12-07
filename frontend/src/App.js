@@ -1,20 +1,11 @@
 import React, { useState, useCallback } from 'react';
 import Sidebar from './components/Sidebar';
-import MainViewer from './components/MainViewer';
-import RightPanel from './components/RightPanel';
+import ChatInterface from './components/ChatInterface';
 import './styles/Global.css';
 import './styles/App.css';
 
 function App() {
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      type: 'assistant',
-      text: "Hi! I'm ClAuDe, your AI-powered CAD Copilot. Describe what you'd like to create and I'll generate it in FreeCAD for you.",
-      timestamp: new Date(),
-    },
-  ]);
-
+  const [messages, setMessages] = useState([]);
   const [designs, setDesigns] = useState([]);
   const [currentDesignId, setCurrentDesignId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -22,7 +13,7 @@ function App() {
   const handleSendMessage = useCallback(async (messageText) => {
     // Add user message
     const userMessage = {
-      id: messages.length + 1,
+      id: Date.now(),
       type: 'user',
       text: messageText,
       timestamp: new Date(),
@@ -46,7 +37,7 @@ function App() {
 
       // Add assistant message with response
       const assistantMessage = {
-        id: messages.length + 2,
+        id: Date.now() + 1,
         type: 'assistant',
         text: data.response || 'Design created successfully',
         timestamp: new Date(),
@@ -64,6 +55,7 @@ function App() {
           timestamp: new Date(),
           code: data.python_code,
           response: data.response,
+          userMessage: messageText,
         };
         setDesigns((prev) => [newDesign, ...prev]);
         setCurrentDesignId(newDesign.id);
@@ -71,7 +63,7 @@ function App() {
     } catch (error) {
       console.error('Error sending message:', error);
       const errorMessage = {
-        id: messages.length + 2,
+        id: Date.now() + 2,
         type: 'assistant',
         text: `Sorry, there was an error: ${error.message}`,
         timestamp: new Date(),
@@ -80,17 +72,10 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, [messages.length]);
+  }, []);
 
   const handleNewDesign = () => {
-    setMessages([
-      {
-        id: 1,
-        type: 'assistant',
-        text: "Hi! I'm ClAuDe, your AI-powered CAD Copilot. Describe what you'd like to create and I'll generate it in FreeCAD for you.",
-        timestamp: new Date(),
-      },
-    ]);
+    setMessages([]);
     setCurrentDesignId(null);
   };
 
@@ -98,7 +83,13 @@ function App() {
     setCurrentDesignId(design.id);
     setMessages([
       {
-        id: 1,
+        id: design.id,
+        type: 'user',
+        text: design.userMessage,
+        timestamp: design.timestamp,
+      },
+      {
+        id: design.id + 1,
         type: 'assistant',
         text: design.response,
         timestamp: design.timestamp,
@@ -115,8 +106,7 @@ function App() {
         onSelectDesign={handleSelectDesign}
         currentDesignId={currentDesignId}
       />
-      <MainViewer isLoading={loading} />
-      <RightPanel
+      <ChatInterface
         messages={messages}
         loading={loading}
         onSendMessage={handleSendMessage}

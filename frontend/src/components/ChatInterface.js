@@ -1,17 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Loader } from 'lucide-react';
 import '../styles/ChatInterface.css';
 
-function ChatInterface() {
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      role: 'assistant',
-      content: 'Hello! I\'m ClAuDe, your CAD design copilot. How can I help you today? You can ask me about design ideas, CAD techniques, or describe parts you want to create!',
-    },
-  ]);
+function ChatInterface({ messages, loading, onSendMessage }) {
   const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -22,101 +13,96 @@ function ChatInterface() {
     scrollToBottom();
   }, [messages]);
 
-  const handleSendMessage = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    if (!input.trim() || loading) return;
-
-    const userMessage = {
-      id: messages.length + 1,
-      role: 'user',
-      content: input,
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setInput('');
-    setLoading(true);
-
-    try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          content: input,
-          role: 'user',
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to get response');
-      }
-
-      const data = await response.json();
-
-      const assistantMessage = {
-        id: messages.length + 2,
-        role: 'assistant',
-        content: data.response,
-      };
-
-      setMessages((prev) => [...prev, assistantMessage]);
-    } catch (error) {
-      console.error('Error:', error);
-      const errorMessage = {
-        id: messages.length + 2,
-        role: 'assistant',
-        content: 'Sorry, I encountered an error. Please try again.',
-      };
-      setMessages((prev) => [...prev, errorMessage]);
-    } finally {
-      setLoading(false);
+    if (input.trim() && !loading) {
+      onSendMessage(input);
+      setInput('');
     }
   };
 
   return (
     <div className="chat-interface">
-      <h2>Chat with ClAuDe</h2>
-      
-      <div className="chat-messages">
-        {messages.map((message) => (
-          <div key={message.id} className={`message ${message.role}`}>
-            <div className="message-avatar">
-              {message.role === 'user' ? '👤' : '🤖'}
-            </div>
-            <div className="message-content">
-              {message.content}
-            </div>
-          </div>
-        ))}
-        {loading && (
-          <div className="message assistant">
-            <div className="message-avatar">🤖</div>
-            <div className="message-content typing">
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-          </div>
-        )}
-        <div ref={messagesEndRef} />
+      <div className="chat-header">
+        <h1>ClAuDe</h1>
+        <p>AI-Powered CAD Design Assistant</p>
       </div>
 
-      <form onSubmit={handleSendMessage} className="chat-input-form">
+      <div className="chat-messages">
+        {messages.length === 0 ? (
+          <div className="empty-state">
+            <div className="empty-icon">🎨</div>
+            <h2>What would you like to create?</h2>
+            <p>Describe your design in natural language and I'll generate it in FreeCAD for you.</p>
+            <div className="example-prompts">
+              <button onClick={() => onSendMessage('Create a cube 50x50x50')}>
+                Create a cube
+              </button>
+              <button onClick={() => onSendMessage('Create a table with 4 legs')}>
+                Table with legs
+              </button>
+              <button onClick={() => onSendMessage('Create a cylinder radius 30 height 100')}>
+                Create a cylinder
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {messages.map((msg) => (
+              <div key={msg.id} className={`message message-${msg.type}`}>
+                <div className="message-avatar">
+                  {msg.type === 'user' ? '👤' : '🤖'}
+                </div>
+                <div className="message-content">
+                  <div className="message-text">{msg.text}</div>
+                  {msg.execution_result && (
+                    <div
+                      className={`execution-status ${
+                        msg.execution_result.success ? 'success' : 'error'
+                      }`}
+                    >
+                      {msg.execution_result.success ? '✓' : '✗'} {msg.execution_result.message}
+                    </div>
+                  )}
+                  {msg.python_code && (
+                    <details className="code-block">
+                      <summary>View Python Code</summary>
+                      <pre>
+                        <code>{msg.python_code}</code>
+                      </pre>
+                    </details>
+                  )}
+                </div>
+              </div>
+            ))}
+            {loading && (
+              <div className="message message-assistant">
+                <div className="message-avatar">🤖</div>
+                <div className="message-content">
+                  <div className="typing-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </>
+        )}
+      </div>
+
+      <form className="chat-input-form" onSubmit={handleSubmit}>
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Type your message... (e.g., 'How do I create a circular hole?')"
+          placeholder="Describe your design..."
           disabled={loading}
-          className="chat-input"
+          autoFocus
         />
-        <button
-          type="submit"
-          disabled={loading || !input.trim()}
-          className="btn-send"
-        >
-          {loading ? <Loader size={20} className="spinner" /> : <Send size={20} />}
+        <button type="submit" disabled={loading || !input.trim()}>
+          {loading ? '⏳' : '➤'}
         </button>
       </form>
     </div>
